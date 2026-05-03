@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>1,000,000 Checkboxes</title>
+
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@300;400;500&family=DM+Serif+Display&display=swap');
+
+    :root {
+      --bg: #111111;
+      --fg: #e8e4dc;
+      --muted: #666;
+      --border: #2a2a2a;
+      --cb-border: #444;
+      --cb-hover-border: #888;
+      --cb-hover-bg: #222;
+      --label-color: #555;
+      --check-size: 18px;
+      --gap: 6px;
+      --msg-bg: rgba(255, 255, 255, 0.03);
+      --msg-border: var(--border);
+      --msg-fg: var(--label-color);
+      --msg-error-bg: rgba(150, 36, 36, 0.22);
+      --msg-error-border: #7f3535;
+      --msg-error-fg: #f3bcbc;
+    }
+
+    :root.light {
+      --bg: #f5f2ec;
+      --fg: #1a1a1a;
+      --muted: #999;
+      --border: #ddd;
+      --cb-border: #bbb;
+      --cb-hover-border: #888;
+      --cb-hover-bg: #e8e4dc;
+      --label-color: #aaa;
+      --msg-bg: rgba(0, 0, 0, 0.03);
+      --msg-border: #d7d1c7;
+      --msg-fg: #6d665d;
+      --msg-error-bg: rgba(194, 62, 62, 0.14);
+      --msg-error-border: #b94a4a;
+      --msg-error-fg: #8b2a2a;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg);
+      color: var(--fg);
+      font-family: 'DM Mono', 'Courier New', monospace;
+      min-height: 100vh;
+      overflow-x: hidden;
+      transition: background 0.2s ease, color 0.2s ease;
+    }
+
+    .theme-toggle {
+      position: fixed;
+      top: 1.5rem;
+      right: 2rem;
+      background: transparent;
+      border: 0.5px solid var(--cb-border);
+      color: var(--label-color);
+      font-family: 'DM Mono', 'Courier New', monospace;
+      font-size: 9px;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      padding: 6px 12px;
+      border-radius: 2px;
+      cursor: pointer;
+      transition: border-color 0.15s, color 0.15s, background 0.2s;
+      z-index: 100;
+    }
+
+    .theme-toggle:hover {
+      border-color: var(--cb-hover-border);
+      color: var(--fg);
+    }
+
+    .auth-bar {
+      position: fixed;
+      top: 1.5rem;
+      left: 2rem;
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .auth-btn {
+      background: transparent;
+      border: 0.5px solid var(--cb-border);
+      color: var(--label-color);
+      font-family: 'DM Mono', 'Courier New', monospace;
+      font-size: 9px;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      padding: 6px 12px;
+      border-radius: 2px;
+      cursor: pointer;
+      transition: border-color 0.15s, color 0.15s, background 0.2s;
+    }
+
+    .auth-btn:hover {
+      border-color: var(--cb-hover-border);
+      color: var(--fg);
+      background: var(--cb-hover-bg);
+    }
+
+    #auth-message {
+      display: none;
+      min-height: 14px;
+      margin-left: 8px;
+      padding: 7px 11px;
+      border-radius: 2px;
+      border: 0.5px solid var(--msg-border);
+      background: var(--msg-bg);
+      color: var(--msg-fg);
+      font-size: 9px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      line-height: 1.2;
+    }
+
+    #auth-message.is-error {
+      background: var(--msg-error-bg);
+      border-color: var(--msg-error-border);
+      color: var(--msg-error-fg);
+    }
+
+    .hero {
+      padding: 5rem 4rem 3rem;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .eyebrow {
+      font-size: 9px;
+      letter-spacing: 0.25em;
+      text-transform: uppercase;
+      color: var(--label-color);
+      margin-bottom: 1.2rem;
+      font-weight: 400;
+    }
+
+    .hero h1 {
+      font-family: 'DM Serif Display', Georgia, serif;
+      font-size: clamp(2.8rem, 7vw, 5rem);
+      font-weight: 400;
+      line-height: 1.05;
+      color: var(--fg);
+      margin-bottom: 2.5rem;
+      letter-spacing: -0.02em;
+    }
+
+    .hero h1 span { color: var(--muted); }
+
+    .meta-row {
+      display: flex;
+      gap: 4rem;
+      padding-top: 2rem;
+      border-top: 0.5px solid var(--border);
+    }
+
+    .meta-item { text-align: center; }
+
+    .meta-item label {
+      display: block;
+      font-size: 9px;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--label-color);
+      margin-bottom: 4px;
+    }
+
+    .meta-item .val {
+      font-size: 22px;
+      font-family: 'DM Serif Display', Georgia, serif;
+      font-weight: 400;
+      color: var(--fg);
+    }
+
+    .divider {
+      height: 0.5px;
+      background: var(--border);
+      margin: 0 4rem;
+    }
+
+    .grid-section { padding: 3rem 4rem 6rem; }
+
+    .grid-label {
+      font-size: 9px;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--label-color);
+      margin-bottom: 1.5rem;
+      text-align: center;
+    }
+
+    #container {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--gap);
+      line-height: 0;
+    }
+
+    #container input[type="checkbox"] {
+      appearance: none;
+      -webkit-appearance: none;
+      width: var(--check-size);
+      height: var(--check-size);
+      border: 0.5px solid var(--cb-border);
+      border-radius: 1px;
+      background: transparent;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background 0.08s ease, border-color 0.08s ease, transform 0.08s ease;
+    }
+
+    #container input[type="checkbox"]:hover {
+      border-color: var(--cb-hover-border);
+      background: var(--cb-hover-bg);
+    }
+
+    #container input[type="checkbox"]:checked {
+      background: var(--fg);
+      border-color: var(--fg);
+    }
+
+    #container input[type="checkbox"]:active { transform: scale(0.85); }
+
+    footer {
+      padding: 2rem 4rem;
+      border-top: 0.5px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    footer span {
+      font-size: 10px;
+      color: var(--label-color);
+      letter-spacing: 0.1em;
+    }
+    #checked-count { transition: all 0.15s ease; }
+  </style>
+  <script src="/socket.io/socket.io.js"></script>
+  <script
+  async
+  crossorigin="anonymous"
+  data-clerk-publishable-key="pk_test_bGlrZWQtamF5LTQ5LmNsZXJrLmFjY291bnRzLmRldiQ"
+  src="https://cdn.jsdelivr.net/npm/@clerk/clerk-js@latest/dist/clerk.browser.js"
+></script>
+</head>
+<body>
+
+  <button class="theme-toggle" id="theme-btn">light</button>
+  <div id="auth-bar" class="auth-bar">
+    <button id="sign-in-btn" class="auth-btn" style="display:none;">Sign in</button>
+    <button id="sign-out-btn" class="auth-btn" style="display:none;">Sign out</button>
+    <div id="user-button"></div>
+    <span id="auth-message"></span>
+  </div>
+  <section class="hero">
+    <p class="eyebrow">one million checkboxes</p>
+    <h1>Click.<br><span>Repeat.</span></h1>
+
+    <div class="meta-row">
+      <div class="meta-item">
+        <label>Total boxes</label>
+        <div class="val" id="total-count">0</div>
+      </div>
+      <div class="meta-item">
+        <label>Checked</label>
+        <div class="val" id="checked-count">0</div>
+      </div>
+      <div class="meta-item">
+        <label>Remaining</label>
+        <div class="val" id="remaining-count">0</div>
+      </div>
+    </div>
+  </section>
+
+  <div class="divider"></div>
+
+  <section class="grid-section">
+    <p class="grid-label">Click to check &nbsp;/&nbsp; click to uncheck</p>
+    <div id="container">
+      <script>
+  let socket = null;
+  const container = document.getElementById('container');
+  const returnBackUrl = window.location.href;
+
+  function startSignIn() {
+    if (!window.Clerk) return;
+    window.Clerk.redirectToSignIn({ returnBackUrl });
+  }
+
+  async function initClerk() {
+    const signInBtn = document.getElementById('sign-in-btn');
+    const signOutBtn = document.getElementById('sign-out-btn');
+    const userButton = document.getElementById('user-button');
+
+    signInBtn.onclick = () => startSignIn();
+    signOutBtn.onclick = async () => {
+      if (!window.Clerk) return;
+      await window.Clerk.signOut();
+      window.location.reload();
+    };
+
+    if (!window.Clerk) {
+      console.error('Clerk failed to load');
+      signInBtn.style.display = 'inline-block';
+      signOutBtn.style.display = 'none';
+      setAuthMessage('Clerk failed to load. Refresh and try again.');
+      return;
+    }
+
+    try {
+      await window.Clerk.load();
+    } catch (error) {
+      console.error('Clerk load failed', error);
+      signInBtn.style.display = 'inline-block';
+      signOutBtn.style.display = 'none';
+      setAuthMessage(`Clerk load failed: ${error?.message ?? 'unknown error'}`);
+      return;
+    }
+
+    if (window.Clerk.user) {
+      signInBtn.style.display = 'none';
+      signOutBtn.style.display = 'inline-block';
+      userButton.innerHTML = '';
+      try {
+        window.Clerk.mountUserButton(userButton);
+      } catch (error) {
+        // Keep auth usable even if Clerk's user widget mount fails.
+        console.error('Clerk user button mount failed', error);
+        userButton.textContent = window.Clerk.user?.primaryEmailAddress?.emailAddress ?? 'Signed in';
+      }
+    } else {
+      signInBtn.style.display = 'inline-block';
+      signOutBtn.style.display = 'none';
+      userButton.innerHTML = '';
+    }
+  }
+
+  function initSocket() {
+    socket = io();
+
+    socket.on("server:checkbox:changed", (data) => {
+      const { index, checked } = data;
+      const box = document.getElementById(`checkbox-${index}`);
+      if (box) {
+        box.checked = checked;
+        update();
+      }
+    });
+
+    socket.on("auth:error", (data) => {
+      setAuthMessage(data?.message ?? "Please sign in to tick boxes.", "error");
+      startSignIn();
+    });
+
+    socket.on("request:error", (data) => {
+      setAuthMessage(data?.message ?? "Invalid checkbox update.", "error");
+    });
+
+    socket.on("server:error", (data) => {
+      setAuthMessage(data?.message ?? "Server error. Please try again.", "error");
+    });
+
+    socket.on("rate:error", (data) => {
+      setAuthMessage(
+        data?.message ?? "You are updating checkboxes too fast. Please slow down.",
+        "error"
+      );
+    });
+  }
+
+  function setAuthMessage(message, type = "neutral") {
+    const msg = document.getElementById('auth-message');
+    if (!msg) return;
+    msg.classList.remove('is-error');
+    if (type === "error") msg.classList.add('is-error');
+    msg.style.display = 'inline-block';
+    msg.textContent = message;
+    setTimeout(() => {
+      if (msg.textContent === message) {
+        msg.textContent = '';
+        msg.style.display = 'none';
+        msg.classList.remove('is-error');
+      }
+    }, 2400);
+    
+  }
+
+  function buildGrid(checkboxes) {
+    document.getElementById('total-count').textContent = checkboxes.length;
+
+    checkboxes.forEach((serverValue, index) => {
+      const input = document.createElement('input');
+      input.type = 'checkbox';
+      input.id = `checkbox-${index}`;
+      input.checked = serverValue;
+
+      input.addEventListener('change', async (event) => {
+        const checked = event.target.checked;
+
+        // Frontend guard: only logged-in users can toggle
+        if (!window.Clerk?.user) {
+          event.target.checked = !checked; // revert UI
+          setAuthMessage('Please sign in to tick boxes.');
+          startSignIn();
+          return;
+        }
+
+        const token = await window.Clerk.session?.getToken();
+        socket.emit('client:checkbox:changed', { index, checked, token });
+      });
+
+      container.appendChild(input);
+    });
+
+    update();
+  }
+
+  async function initApp() {
+    initSocket();
+    await initClerk();
+
+    try {
+      const response = await fetch('/checkboxes', { method: 'GET' });
+      if (!response.ok) {
+        throw new Error(`Failed to load checkboxes: ${response.status}`);
+      }
+      const data = await response.json();
+      if (data && data.checkboxes) {
+        buildGrid(data.checkboxes);
+      } else {
+        setAuthMessage('Checkbox data is unavailable.');
+      }
+    } catch (error) {
+      console.error(error);
+      setAuthMessage('Could not load checkboxes. Refresh and try again.');
+    }
+  }
+
+  window.addEventListener('load', initApp);
+</script>
+    </div>
+  </section>
+
+  <footer>
+    <span>© 1,000,000 checkboxes</span>
+    <span id="pct">0% complete</span>
+  </footer>
+
+  <script>
+    function update() {
+    const total = parseInt(document.getElementById('total-count').textContent);
+    const checked = document.querySelectorAll('#container input:checked').length;
+    const remaining = total - checked;
+
+    document.getElementById('checked-count').textContent = checked.toLocaleString();
+    document.getElementById('remaining-count').textContent = remaining.toLocaleString();
+
+    const percent = total > 0 ? ((checked / total) * 100).toFixed(2) : 0;
+    document.getElementById('pct').textContent = percent + '% complete';
+    }
+    document.getElementById('container').addEventListener('change', update);
+    const btn = document.getElementById('theme-btn');
+    btn.addEventListener('click', () => {
+      const isLight = document.documentElement.classList.toggle('light');
+      btn.textContent = isLight ? 'dark' : 'light';
+    });
+  </script>
+
+</body>
+</html>
