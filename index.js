@@ -2,6 +2,7 @@ import { config } from "dotenv"
 config()
 import http from "node:http"
 import path from "node:path"
+import fs from "node:fs/promises"
 
 import { Server } from "socket.io"
 import express from "express"
@@ -9,8 +10,8 @@ import { subscriber , publisher , redis } from "./redis-connection.js"
 
 import { clerkMiddleware } from "@clerk/express"
 import { verifyToken } from "@clerk/backend"
-const CHECKBOX = 1000000
-const CHECKBOX_KEY = "checkbox-state-v2"
+const CHECKBOX = 1000
+const CHECKBOX_KEY = "checkbox-state-v3"
 const RATE_LIMIT_WINDOW_MS = 5000
 
 
@@ -34,6 +35,8 @@ async function main() {
     const app = express()
     const server = http.createServer(app)
     const PORT = process.env.PORT ?? 8000
+    const publicDir = path.resolve("./public")
+    const clerkPublishableKey = process.env.CLERK_PUBLISHABLE_KEY ?? ""
     
     app.use(express.json())
     app.use(express.urlencoded({ extended: true }))
@@ -122,7 +125,22 @@ async function main() {
 
 
     //express routes
-    app.use(express.static(path.resolve("./public")));
+    const indexTemplatePath = path.join(publicDir, "index.html")
+    const rawIndexHtml = await fs.readFile(indexTemplatePath, "utf8")
+    const safeClerkPublishableKey = clerkPublishableKey
+        .replaceAll("&", "&amp;")
+        .replaceAll("\"", "&quot;")
+        .replaceAll("<", "&lt;")
+    const renderedIndexHtml = rawIndexHtml.replaceAll(
+        "__CLERK_PUBLISHABLE_KEY__",
+        safeClerkPublishableKey
+    )
+
+    app.get(["/", "/index.html"], (req, res) => {
+        return res.type("html").send(renderedIndexHtml)
+    })
+
+    app.use(express.static(publicDir, { index: false }));
     app.get("/health" , (req , res) => {
         return res.json({health : true})
     })

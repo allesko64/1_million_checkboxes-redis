@@ -2,6 +2,10 @@
 
 - **Description:** A lightweight real-time app that demonstrates scalable WebSocket interactions backed by Redis. The server serves a minimal frontend (`public/index.html`) and uses `index.js` and `redis-connection.js` to manage connections, pub/sub, and rate limiting.
 
+
+YouTube video walkthrough: https://youtu.be/6IhFBaLAbgU
+
+
 **Tech Stack**
 
 - **Runtime:** Node.js
